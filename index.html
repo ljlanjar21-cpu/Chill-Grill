@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chill & Grill - Vintage POS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Pyidaungsu:wght@400;700&display=swap');
+        
+        :root {
+            --vintage-cream: #F5F2E7;
+            --vintage-charcoal: #2C3333;
+            --vintage-gold: #C69749;
+            --vintage-paper: #E7E0C9;
+            --vintage-ink: #1a1a1a;
+        }
+
+        body { 
+            font-family: 'Pyidaungsu', sans-serif; 
+            background-color: var(--vintage-cream);
+            color: var(--vintage-charcoal);
+        }
+
+        .vintage-title {
+            font-family: 'Playfair Display', serif;
+            letter-spacing: -1px;
+            color: var(--vintage-gold);
+        }
+
+        .menu-card {
+            background-color: #fffcf2;
+            border: 2px solid var(--vintage-charcoal);
+            position: relative;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .menu-card::after {
+            content: '';
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            right: -6px;
+            bottom: -6px;
+            border: 1px solid var(--vintage-charcoal);
+            z-index: -1;
+        }
+
+        .menu-card:hover {
+            transform: translate(-2px, -2px);
+            box-shadow: 4px 4px 0px var(--vintage-gold);
+        }
+
+        .menu-image-container {
+            width: 100%;
+            height: 180px;
+            overflow: hidden;
+            border-bottom: 2px solid var(--vintage-charcoal);
+        }
+
+        .menu-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .menu-name {
+            font-family: 'Pyidaungsu', serif;
+            font-weight: 900;
+            line-height: 1.4;
+            color: var(--vintage-ink);
+            word-wrap: break-word;
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+
+        .vintage-price {
+            background-color: var(--vintage-charcoal);
+            color: var(--vintage-gold);
+            padding: 4px 10px;
+            font-weight: bold;
+            display: inline-block;
+        }
+
+        .tab-content { display: none; }
+        .active-tab { display: block; }
+
+        @keyframes popIn { 
+            0% { transform: scale(0.95) translateY(10px); opacity: 0; } 
+            100% { transform: scale(1) translateY(0); opacity: 1; } 
+        }
+        .animate-pop { animation: popIn 0.3s ease-out; }
+        
+        @keyframes ring-pulse {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+        .ring-animate { animation: ring-pulse 1.5s infinite; }
+
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+
+        /* Invoice styling */
+        .invoice-paper {
+            background-color: white;
+            padding: 40px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            position: relative;
+        }
+        .invoice-paper::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 8px;
+            background: repeating-linear-gradient(-45deg, #C69749, #C69749 10px, #2C3333 10px, #2C3333 20px);
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <nav class="bg-[#2C3333] text-[#F5F2E7] p-4 shadow-xl sticky top-0 z-50 border-b-4 border-[#C69749]">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-3xl vintage-title italic font-bold flex items-center gap-3">
+                Chill & Grill
+            </h1>
+            <div class="space-x-3 flex items-center">
+                <button onclick="switchTab('tables')" class="px-4 py-1 border border-[#C69749] text-[#C69749] hover:bg-[#C69749] hover:text-white transition-all text-sm font-bold uppercase">စားပွဲများ</button>
+                <button onclick="switchTab('chef')" class="px-4 py-1 border border-[#C69749] text-[#C69749] hover:bg-[#C69749] hover:text-white transition-all text-sm font-bold uppercase">Kitchen</button>
+                <button onclick="switchTab('reports')" class="px-4 py-1 border border-[#C69749] text-[#C69749] hover:bg-[#C69749] hover:text-white transition-all text-sm font-bold uppercase">Reports</button>
+                <button onclick="syncMenu()" class="ml-4 bg-[#C69749] text-[#2C3333] px-4 py-2 font-black shadow-[3px_3px_0px_#000] active:translate-y-1 active:shadow-none transition-all">
+                    SYNC 🔄
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container mx-auto p-6">
+        <!-- Tables Tab -->
+        <section id="tables-tab" class="tab-content active-tab">
+            <div class="flex justify-between items-end mb-8 border-b-2 border-[#2C3333] pb-2">
+                <h2 class="text-3xl font-black uppercase vintage-title italic text-[#2C3333]">Table Selections</h2>
+                <div class="flex gap-6 text-[10px] font-black uppercase tracking-widest text-[#2C3333]">
+                    <span class="flex items-center gap-2"><span class="w-4 h-4 bg-green-700 border border-black"></span> Available</span>
+                    <span class="flex items-center gap-2"><span class="w-4 h-4 bg-red-700 border border-black"></span> Occupied</span>
+                    <span class="flex items-center gap-2"><span class="w-4 h-4 bg-orange-500 border border-black"></span> Dish Ready</span>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-8" id="tables-grid"></div>
+        </section>
+
+        <!-- Chef Tab -->
+        <section id="chef-tab" class="tab-content">
+            <h2 class="text-3xl font-black mb-8 vintage-title italic border-b-2 border-[#2C3333] pb-2 text-[#2C3333]">Orders for Grill-Master</h2>
+            <div id="chef-orders-view" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"></div>
+        </section>
+
+        <!-- Reports Tab -->
+        <section id="reports-tab" class="tab-content">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 border-b-2 border-[#2C3333] pb-2 gap-4">
+                <h2 class="text-3xl font-black vintage-title italic text-[#2C3333]">Sales Journal</h2>
+                <div class="flex bg-[#2C3333] p-1 shadow-[4px_4px_0px_#C69749]">
+                    <button onclick="filterReport('daily')" id="daily-btn" class="px-6 py-2 font-bold bg-[#C69749] text-[#2C3333] transition-all">DAILY</button>
+                    <button onclick="filterReport('monthly')" id="monthly-btn" class="px-6 py-2 font-bold text-gray-400 hover:text-white transition-all">MONTHLY</button>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-10">
+                <div class="bg-white p-8 border-2 border-[#2C3333] border-t-8 border-t-[#C69749]">
+                    <p class="text-[#2C3333] font-black text-xs uppercase tracking-[0.2em] mb-4">Total Revenue</p>
+                    <h3 class="text-4xl font-black vintage-title text-[#2C3333]"><span id="report-total-sales">0</span> <small class="text-lg">MMK</small></h3>
+                </div>
+                <div class="bg-white p-8 border-2 border-[#2C3333] border-t-8 border-t-[#2C3333]">
+                    <p class="text-[#2C3333] font-black text-xs uppercase tracking-[0.2em] mb-4">Total Tickets</p>
+                    <h3 class="text-4xl font-black vintage-title text-[#2C3333]" id="report-total-orders">0</h3>
+                </div>
+                <div class="bg-white p-8 border-2 border-[#2C3333] border-t-8 border-t-[#C69749]">
+                    <p class="text-[#2C3333] font-black text-xs uppercase tracking-[0.2em] mb-4">Top Delicacy</p>
+                    <h3 class="text-2xl font-black vintage-title text-[#2C3333]" id="report-top-dish">-</h3>
+                </div>
+            </div>
+            <div class="bg-white border-2 border-[#2C3333] overflow-hidden">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-[#2C3333] text-[#F5F2E7] font-bold text-xs uppercase tracking-widest">
+                            <th class="p-5 border-r border-[#444]">Timestamp</th>
+                            <th class="p-5 border-r border-[#444]">Table</th>
+                            <th class="p-5 border-r border-[#444]">Ordered Items</th>
+                            <th class="p-5 text-right">Settlement</th>
+                        </tr>
+                    </thead>
+                    <tbody id="report-table-body" class="text-sm font-bold text-[#2C3333]"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- Order Modal -->
+    <div id="order-modal" class="modal fixed inset-0 bg-[#2C3333] bg-opacity-80 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-[#F5F2E7] w-full max-w-7xl max-h-[95vh] overflow-hidden flex flex-col border-4 border-[#2C3333] shadow-[15px_15px_0px_rgba(0,0,0,0.5)] animate-pop">
+            <div class="p-6 border-b-2 border-[#2C3333] flex justify-between items-center bg-[#E7E0C9]">
+                <h2 class="text-3xl vintage-title italic font-black text-[#2C3333]" id="modal-title">Table Order</h2>
+                <button onclick="closeModal()" class="w-12 h-12 flex items-center justify-center bg-[#2C3333] text-white hover:bg-red-700 transition-all text-3xl font-bold">&times;</button>
+            </div>
+            
+            <div class="flex-1 overflow-hidden flex flex-col lg:flex-row">
+                <!-- Menu Section -->
+                <div class="flex-1 flex flex-col p-6 overflow-hidden">
+                    <div class="flex gap-4 mb-6 overflow-x-auto pb-4 scrollbar-hide" id="category-bar">
+                        <button onclick="filterMenu('All')" class="category-btn active px-6 py-2 border-2 border-[#2C3333] font-black text-xs uppercase tracking-widest bg-[#2C3333] text-[#F5F2E7]">All Items</button>
+                        <button onclick="filterMenu('ဟင်းပွဲ')" class="category-btn px-6 py-2 border-2 border-[#2C3333] font-black text-xs uppercase tracking-widest">Main Dishes</button>
+                        <button onclick="filterMenu('အချိုပွဲ')" class="category-btn px-6 py-2 border-2 border-[#2C3333] font-black text-xs uppercase tracking-widest">Desserts</button>
+                        <button onclick="filterMenu('အအေး')" class="category-btn px-6 py-2 border-2 border-[#2C3333] font-black text-xs uppercase tracking-widest">Beverages</button>
+                    </div>
+                    <div class="flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-3 gap-6 pr-2 pb-10" id="menu-grid"></div>
+                </div>
+
+                <!-- Receipt Section -->
+                <div class="w-full lg:w-[400px] bg-[#E7E0C9] p-6 flex flex-col border-l-4 border-[#2C3333]">
+                    <h3 class="font-black vintage-title italic text-xl mb-4 flex items-center gap-3 border-b-2 border-[#2C3333] pb-2">
+                        <span>📝</span> Billing Slip
+                    </h3>
+                    <div id="current-order-list" class="flex-1 overflow-y-auto space-y-3 mb-4 pr-2"></div>
+                    
+                    <div class="bg-white p-4 border-2 border-[#2C3333] shadow-[6px_6px_0px_#2C3333] space-y-4">
+                        <div class="flex justify-between items-center border-b border-dashed border-[#2C3333] pb-2">
+                            <span class="text-[#2C3333] font-black uppercase text-[10px] tracking-widest">Net Total</span>
+                            <span class="text-2xl font-black vintage-title text-[#2C3333]"><span id="total-price">0</span> <small class="text-xs">MMK</small></span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button onclick="sendToKitchen()" class="bg-[#2C3333] text-[#F5F2E7] py-3 font-black uppercase text-[10px] tracking-widest hover:bg-[#C69749] hover:text-[#2C3333] transition-all">Chef Call</button>
+                            <button onclick="showInvoice()" id="btn-show-invoice" class="bg-[#C69749] text-[#2C3333] py-3 font-black uppercase text-[10px] tracking-widest shadow-[4px_4px_0px_#2C3333] active:translate-y-1 active:shadow-none transition-all">Checkout</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Invoice Modal -->
+    <div id="invoice-modal" class="modal fixed inset-0 bg-[#2C3333] bg-opacity-90 hidden flex items-center justify-center z-[60] p-4">
+        <div class="invoice-paper w-full max-w-md animate-pop relative">
+            <div class="text-center mb-6">
+                <h2 class="text-3xl vintage-title italic font-black text-[#2C3333]">Chill & Grill</h2>
+                <p class="text-[10px] font-bold text-gray-500 uppercase tracking-widest mt-1">Gourmet Experience Since 2024</p>
+            </div>
+            <div class="border-y border-dashed border-gray-300 py-4 mb-4 flex justify-between text-xs font-bold text-gray-600">
+                <span>TABLE: #<span id="inv-table-num">0</span></span>
+                <span>DATE: <span id="inv-date">--</span></span>
+            </div>
+            <div id="inv-items-list" class="space-y-3 mb-6">
+                <!-- Items inject here -->
+            </div>
+            <div class="border-t-2 border-[#2C3333] pt-4 space-y-2">
+                <div class="flex justify-between font-black text-[#2C3333]">
+                    <span>SUBTOTAL</span>
+                    <span id="inv-subtotal">0 MMK</span>
+                </div>
+                <div class="flex justify-between text-xs text-gray-500 font-bold">
+                    <span>TAX (0%)</span>
+                    <span>0 MMK</span>
+                </div>
+                <div class="flex justify-between text-2xl vintage-title italic font-black text-[#2C3333] pt-2">
+                    <span>TOTAL</span>
+                    <span id="inv-grand-total">0 MMK</span>
+                </div>
+            </div>
+            <div class="mt-8 space-y-3">
+                <button onclick="confirmCheckout()" id="btn-confirm-checkout" class="w-full bg-[#2C3333] text-white py-4 font-black uppercase tracking-widest hover:bg-[#C69749] transition-all">Confirm Payment & Clear Table</button>
+                <button onclick="document.getElementById('invoice-modal').classList.add('hidden')" class="w-full py-2 text-xs font-black text-gray-400 uppercase tracking-widest">Back to Order</button>
+            </div>
+            <p class="text-center text-[9px] font-bold text-gray-400 mt-6 uppercase tracking-[0.3em]">*** Thank You - Visit Again ***</p>
+        </div>
+    </div>
+
+    <!-- Notifications and Toast -->
+    <div id="chef-notify-box" class="modal fixed inset-0 bg-[#2C3333] bg-opacity-90 hidden flex items-center justify-center z-[100] p-4 backdrop-blur-sm">
+        <div class="bg-[#F5F2E7] border-4 border-[#2C3333] shadow-[15px_15px_0px_#C69749] p-10 max-w-md w-full text-center animate-pop">
+            <h3 class="text-3xl vintage-title italic font-black text-[#2C3333] mb-4">Dish is Served!</h3>
+            <div class="bg-white border-2 border-dashed border-[#2C3333] p-8 mb-8">
+                <p id="notify-table" class="text-[#C69749] vintage-title italic text-3xl mb-2"></p>
+                <p id="notify-dish" class="text-[#2C3333] font-black text-xl"></p>
+            </div>
+            <button onclick="closeNotification()" class="w-full bg-[#2C3333] text-[#F5F2E7] py-5 font-black uppercase tracking-widest">Confirmed (OK)</button>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-10 left-1/2 -translate-x-1/2 bg-[#2C3333] text-[#F5F2E7] border-2 border-[#C69749] px-10 py-4 hidden z-[110] shadow-[8px_8px_0px_rgba(0,0,0,0.5)] font-black uppercase tracking-widest text-xs animate-pop">
+        <span id="toast-text"></span>
+    </div>
+
+    <script>
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw4aJKD44f-OX0ACq5CUO624TpxDpzKx38Fct3MfXCkcF8avLNx87rZlm70A-MSlfjB/exec"; 
+
+        let menuItems = [];
+        let tableOrders = {}; // key: tableId, value: Array of items
+        let kitchenOrders = []; // List of items sent to kitchen
+        let salesData = []; 
+        let currentTable = null;
+        let currentCategory = 'All';
+        let reportType = 'daily';
+
+        async function syncMenu() {
+            showToast("🔄 Fetching Menu Data...");
+            try {
+                const response = await fetch(SCRIPT_URL);
+                const data = await response.json();
+                menuItems = data.map(item => ({
+                    id: item.id,
+                    name: item.name,
+                    price: parseInt(item.price) || 0,
+                    category: item.category || 'ဟင်းပွဲ',
+                    img: item.img_url || "https://placehold.co/600x400?text=" + encodeURIComponent(item.name),
+                    inStock: (item.status === "Available" || item.status === "available")
+                }));
+                showToast("✅ Database Synchronized");
+                if (currentTable) renderMenu();
+            } catch (e) { showToast("❌ Sync Failure"); }
+        }
+
+        function initTables() {
+            const grid = document.getElementById('tables-grid');
+            grid.innerHTML = '';
+            for(let i=1; i<=15; i++) {
+                const isOccupied = tableOrders[i] && tableOrders[i].length > 0;
+                // Check if any dish is ready for this table
+                const isReady = tableOrders[i] && tableOrders[i].some(o => o.status === 'Ready');
+                
+                let tableClasses = "bg-white border-2 p-8 cursor-pointer transition-all hover:scale-[1.03] relative ";
+                if (isReady) {
+                    tableClasses += "border-orange-500 shadow-[0px_0px_15px_rgba(249,115,22,0.4)]";
+                } else if (isOccupied) {
+                    tableClasses += "border-red-800 shadow-[6px_6px_0px_rgba(153,27,27,0.1)]";
+                } else {
+                    tableClasses += "border-green-800 shadow-[6px_6px_0px_rgba(22,101,52,0.1)]";
+                }
+
+                grid.innerHTML += `
+                    <div onclick="openTable(${i})" class="${tableClasses}">
+                        ${isReady ? `
+                            <div class="absolute -top-3 -right-3 w-10 h-10 bg-orange-500 rounded-full flex items-center justify-center border-2 border-white z-10">
+                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75"></span>
+                                <span class="text-white text-xs">🛎️</span>
+                            </div>
+                        ` : ''}
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="text-4xl vintage-title italic font-black text-[#2C3333]">#${i}</span>
+                            <div class="w-3 h-3 rounded-full ${isReady ? 'bg-orange-500' : (isOccupied ? 'bg-red-700' : 'bg-green-700')}"></div>
+                        </div>
+                        <p class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">
+                            ${isReady ? 'Dish Ready' : (isOccupied ? 'Dining' : 'Available')}
+                        </p>
+                    </div>`;
+            }
+        }
+
+        function openTable(num) {
+            currentTable = num;
+            currentCategory = 'All';
+            document.getElementById('modal-title').innerText = `T- ${num} GUEST SLIP`;
+            document.getElementById('order-modal').classList.remove('hidden');
+            renderMenu();
+            updateOrderList();
+        }
+
+        function filterMenu(cat) {
+            currentCategory = cat;
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                btn.classList.remove('active', 'bg-[#2C3333]', 'text-[#F5F2E7]');
+                const btnLabel = btn.innerText;
+                if(cat === 'All' && btnLabel === 'All Items') btn.classList.add('active', 'bg-[#2C3333]', 'text-[#F5F2E7]');
+                if(cat === 'ဟင်းပွဲ' && btnLabel === 'Main Dishes') btn.classList.add('active', 'bg-[#2C3333]', 'text-[#F5F2E7]');
+                if(cat === 'အချိုပွဲ' && btnLabel === 'Desserts') btn.classList.add('active', 'bg-[#2C3333]', 'text-[#F5F2E7]');
+                if(cat === 'အအေး' && btnLabel === 'Beverages') btn.classList.add('active', 'bg-[#2C3333]', 'text-[#F5F2E7]');
+            });
+            renderMenu();
+        }
+
+        function renderMenu() {
+            const grid = document.getElementById('menu-grid');
+            if (menuItems.length === 0) {
+                grid.innerHTML = '<p class="col-span-full text-center py-20 uppercase font-black opacity-20">NO MENU DATA</p>';
+                return;
+            }
+            const filtered = currentCategory === 'All' ? menuItems : menuItems.filter(item => item.category === currentCategory);
+            grid.innerHTML = filtered.map(item => `
+                <div onclick="${item.inStock ? `addItem(${item.id})` : ''}" class="menu-card ${item.inStock ? 'cursor-pointer' : 'opacity-40 grayscale pointer-events-none'}">
+                    <div class="menu-image-container">
+                        <img src="${item.img}" class="menu-image" alt="${item.name}" onerror="this.src='https://placehold.co/600x400?text=No+Image'">
+                    </div>
+                    <div class="p-5 flex-1 flex flex-col justify-between bg-[#fffcf2]">
+                        <span class="menu-name text-xl">${item.name}</span>
+                        <div class="flex justify-between items-end mt-4">
+                            <span class="vintage-price text-sm">${item.price.toLocaleString()} MMK</span>
+                            <span class="text-[9px] font-black text-gray-400 uppercase border-b border-[#2C3333]">ORDER +</span>
+                        </div>
+                    </div>
+                </div>`).join('');
+        }
+
+        function addItem(id) {
+            const item = menuItems.find(i => i.id === id);
+            if (!tableOrders[currentTable]) tableOrders[currentTable] = [];
+            const existing = tableOrders[currentTable].find(o => o.id === id && o.status === 'Pending');
+            if (existing) existing.qty++;
+            else tableOrders[currentTable].push({...item, qty: 1, status: 'Pending', kitchenId: Date.now() + Math.random()});
+            updateOrderList();
+        }
+
+        function updateOrderList() {
+            const list = document.getElementById('current-order-list');
+            const orders = tableOrders[currentTable] || [];
+            if (orders.length === 0) {
+                list.innerHTML = `<div class="text-center py-20 opacity-20 text-[10px] font-black uppercase tracking-[0.4em]">Slip is Empty</div>`;
+                document.getElementById('total-price').innerText = "0";
+                return;
+            }
+            list.innerHTML = orders.map((o, index) => {
+                let statusBadge = "";
+                let itemClass = "bg-white p-3 border-2 border-[#2C3333] shadow-[4px_4px_0px_rgba(0,0,0,0.05)]";
+                
+                if (o.status === 'Ready') {
+                    statusBadge = `<span class="text-[8px] font-black bg-orange-500 text-white px-2 py-0.5 rounded">READY</span>`;
+                    itemClass = "bg-orange-50 p-3 border-2 border-orange-500 shadow-[4px_4px_0px_rgba(249,115,22,0.1)]";
+                } else if (o.status === 'Cooking') {
+                    statusBadge = `<span class="text-[8px] font-black bg-[#2C3333] text-white px-2 py-0.5 rounded">COOKING</span>`;
+                }
+
+                return `
+                <div class="flex justify-between items-center ${itemClass}">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2">
+                            <p class="font-black text-[#2C3333] text-xs">${o.name}</p>
+                            ${statusBadge}
+                        </div>
+                        <p class="text-[9px] font-bold text-gray-500 mt-1 uppercase">QTY: ${o.qty} × ${o.price.toLocaleString()}</p>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <span class="font-black text-sm text-[#C69749]">${(o.price * o.qty).toLocaleString()}</span>
+                        ${o.status === 'Pending' ? `<button onclick="removeItem(${index})" class="text-red-700 font-black text-xl ml-2">&times;</button>` : ''}
+                    </div>
+                </div>`;
+            }).join('');
+            const total = orders.reduce((acc, curr) => acc + (curr.price * curr.qty), 0);
+            document.getElementById('total-price').innerText = total.toLocaleString();
+        }
+
+        function removeItem(index) { tableOrders[currentTable].splice(index, 1); updateOrderList(); }
+
+        function showInvoice() {
+            const orders = tableOrders[currentTable];
+            if (!orders || orders.length === 0) return showToast("⚠️ No items to checkout");
+            
+            document.getElementById('inv-table-num').innerText = currentTable;
+            document.getElementById('inv-date').innerText = new Date().toLocaleDateString();
+            
+            const list = document.getElementById('inv-items-list');
+            list.innerHTML = orders.map(o => `
+                <div class="flex justify-between text-xs font-bold text-[#2C3333]">
+                    <span class="flex-1">${o.name} <span class="text-gray-400">x${o.qty}</span></span>
+                    <span>${(o.price * o.qty).toLocaleString()} MMK</span>
+                </div>
+            `).join('');
+            
+            const total = orders.reduce((acc, curr) => acc + (curr.price * curr.qty), 0);
+            document.getElementById('inv-subtotal').innerText = total.toLocaleString() + " MMK";
+            document.getElementById('inv-grand-total').innerText = total.toLocaleString() + " MMK";
+            
+            document.getElementById('invoice-modal').classList.remove('hidden');
+        }
+
+        async function confirmCheckout() {
+            const orders = tableOrders[currentTable];
+            const btn = document.getElementById('btn-confirm-checkout');
+            btn.disabled = true; btn.innerText = "PROCESSING...";
+            
+            const saleItem = {
+                timestamp: new Date().toISOString(),
+                table: currentTable,
+                items: orders.map(o => `${o.name} (${o.qty})`).join(', '),
+                total: orders.reduce((acc, curr) => acc + (curr.price * curr.qty), 0),
+                dishCounts: orders.map(o => ({ name: o.name, qty: o.qty }))
+            };
+
+            try {
+                // In a real app, this would hit SCRIPT_URL
+                salesData.push(saleItem);
+                showToast("✅ PAYMENT SUCCESSFUL");
+                
+                // Clear all related states
+                kitchenOrders = kitchenOrders.filter(o => o.table != currentTable);
+                delete tableOrders[currentTable];
+                
+                document.getElementById('invoice-modal').classList.add('hidden');
+                closeModal();
+            } catch (e) { 
+                showToast("❌ STORAGE ERROR"); 
+            } finally { 
+                btn.disabled = false; btn.innerText = "Confirm Payment & Clear Table"; 
+            }
+        }
+
+        function sendToKitchen() {
+            const orders = tableOrders[currentTable] || [];
+            const pendingItems = orders.filter(o => o.status === 'Pending');
+            if (pendingItems.length === 0) return showToast("⚠️ NO NEW ITEMS");
+            
+            pendingItems.forEach(o => {
+                o.status = 'Cooking';
+                kitchenOrders.push({...o, table: currentTable});
+            });
+            showToast("👨‍🍳 ORDER SENT TO GRILL");
+            updateOrderList();
+        }
+
+        function renderChefOrders() {
+            const container = document.getElementById('chef-orders-view');
+            const grouped = kitchenOrders.reduce((acc, curr) => {
+                if (!acc[curr.table]) acc[curr.table] = [];
+                acc[curr.table].push(curr);
+                return acc;
+            }, {});
+            if (kitchenOrders.length === 0) {
+                container.innerHTML = '<div class="col-span-full py-40 text-gray-300 font-black text-center uppercase tracking-[0.5em]">No Pending Grill Orders</div>';
+                return;
+            }
+            container.innerHTML = Object.keys(grouped).map(table => `
+                <div class="bg-white border-4 border-[#2C3333] shadow-[8px_8px_0px_#C69749]">
+                    <div class="bg-[#2C3333] text-[#F5F2E7] p-4 font-black text-center vintage-title italic text-xl">T-${table} SERVICE</div>
+                    <div class="p-6 space-y-4">
+                        ${grouped[table].map(o => `
+                            <div class="flex justify-between items-center bg-[#F9F9F9] p-4 border-l-4 ${o.status === 'Ready' ? 'border-green-600 opacity-40' : 'border-red-700'}">
+                                <div><p class="font-black text-xs text-[#2C3333] uppercase">${o.name}</p><span class="text-[9px] font-black uppercase text-gray-400">UNIT: ${o.qty}</span></div>
+                                ${o.status !== 'Ready' ? `<button onclick="setReady('${o.kitchenId}')" class="bg-[#C69749] text-[#2C3333] text-[10px] px-4 py-2 font-black uppercase border-2 border-[#2C3333]">Done</button>` : `<span class="text-green-600 font-black text-xs">READY</span>`}
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function setReady(kid) {
+            const order = kitchenOrders.find(o => o.kitchenId == kid);
+            if (order) {
+                order.status = 'Ready';
+                // Find and update status in the main table orders
+                const tableId = order.table;
+                const itemInTable = tableOrders[tableId].find(to => to.kitchenId == kid);
+                if (itemInTable) {
+                    itemInTable.status = 'Ready';
+                }
+
+                // UI Notification
+                document.getElementById('notify-table').innerText = `T- ${order.table}`;
+                document.getElementById('notify-dish').innerText = `${order.name} (x${order.qty})`;
+                document.getElementById('chef-notify-box').classList.remove('hidden');
+                
+                renderChefOrders();
+                initTables(); // Update table dots
+            }
+        }
+
+        function closeNotification() {
+            document.getElementById('chef-notify-box').classList.add('hidden');
+        }
+
+        function filterReport(type) {
+            reportType = type;
+            document.getElementById('daily-btn').className = type === 'daily' ? 'px-6 py-2 font-bold bg-[#C69749] text-[#2C3333] transition-all' : 'px-6 py-2 font-bold text-gray-400 hover:text-white transition-all';
+            document.getElementById('monthly-btn').className = type === 'monthly' ? 'px-6 py-2 font-bold bg-[#C69749] text-[#2C3333] transition-all' : 'px-6 py-2 font-bold text-gray-400 hover:text-white transition-all';
+            updateReport();
+        }
+
+        function updateReport() {
+            const tbody = document.getElementById('report-table-body');
+            const filteredData = salesData.filter(sale => {
+                const saleDate = new Date(sale.timestamp);
+                const now = new Date();
+                if (reportType === 'daily') return saleDate.toDateString() === now.toDateString();
+                return saleDate.getMonth() === now.getMonth() && saleDate.getFullYear() === now.getFullYear();
+            });
+
+            tbody.innerHTML = filteredData.map(sale => `
+                <tr class="border-b border-gray-100 font-bold">
+                    <td class="p-5 border-r border-gray-100">${new Date(sale.timestamp).toLocaleTimeString()}</td>
+                    <td class="p-5 border-r border-gray-100">T-${sale.table}</td>
+                    <td class="p-5 border-r border-gray-100 text-[11px]">${sale.items}</td>
+                    <td class="p-5 text-right text-[#C69749]">${sale.total.toLocaleString()}</td>
+                </tr>
+            `).join('');
+            
+            const totalSales = filteredData.reduce((acc, curr) => acc + curr.total, 0);
+            document.getElementById('report-total-sales').innerText = totalSales.toLocaleString();
+            document.getElementById('report-total-orders').innerText = filteredData.length;
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active-tab'));
+            document.getElementById(tab + '-tab').classList.add('active-tab');
+            if(tab === 'chef') renderChefOrders();
+            if(tab === 'tables') initTables();
+            if(tab === 'reports') updateReport();
+        }
+
+        function closeModal() { document.getElementById('order-modal').classList.add('hidden'); initTables(); }
+        function showToast(m) { 
+            const t = document.getElementById('toast'); 
+            document.getElementById('toast-text').innerText = m; 
+            t.classList.remove('hidden'); 
+            setTimeout(() => t.classList.add('hidden'), 3000); 
+        }
+
+        window.onload = () => { initTables(); syncMenu(); };
+    </script>
+</body>
+</html>
